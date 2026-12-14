@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare a baseline and an incident summary produced by summarize_atlas_logs.py.
+"""Compare a baseline and an incident summary produced by summarize_mongod_logs.py.
 
 Offline and standard-library only. Reads two summary JSON files (never raw logs),
 refuses summaries that did not pass the sanitization-watermark gate, and reports
@@ -33,7 +33,7 @@ def load_summary(path: Path, label: str) -> dict[str, Any]:
     except (OSError, json.JSONDecodeError):
         raise SummaryError(f"{label} summary is not valid JSON")
     if not isinstance(data, dict) or data.get("summary_schema_version") != SUPPORTED_SCHEMA:
-        raise SummaryError(f"{label} summary has an unsupported schema; re-run the current summarize_atlas_logs.py")
+        raise SummaryError(f"{label} summary has an unsupported schema; re-run the current summarize_mongod_logs.py")
     summary = data.get("summary")
     if not isinstance(summary, dict) or summary.get("sanitization_watermark_verified") is not True:
         raise SummaryError(f"{label} summary was not produced from watermark-verified (sanitized) logs; please run the sanitized script first")
@@ -83,7 +83,7 @@ def compare(base: dict[str, Any], inc: dict[str, Any], min_count: int) -> dict[s
     inc_batch = (inc.get("sanitization") or {}).get("batch_id")
     same_batch = bool(base_batch) and base_batch == inc_batch
     caveats = [
-        "Correlation between windows is not causation; corroborate with Atlas metrics, explain output and application telemetry.",
+        "Correlation between windows is not causation; corroborate with server metrics, explain output and application telemetry.",
         "Rates are normalized per minute of each window; windows of very different length or load can still mislead.",
     ]
     if not same_batch:
@@ -206,12 +206,12 @@ def compare(base: dict[str, Any], inc: dict[str, Any], min_count: int) -> dict[s
 
 def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description=("Compare baseline vs. incident summaries from summarize_atlas_logs.py. Offline only; reads summary JSON, "
+        description=("Compare baseline vs. incident summaries from summarize_mongod_logs.py. Offline only; reads summary JSON, "
                      "never raw logs, and refuses summaries not built from watermark-verified sanitized logs."),
         epilog=("Example:\n"
-                "  summarize_atlas_logs.py --slow-ms 100 --top-shapes 500 --start 2026-01-15T13:00:00Z --end 2026-01-15T13:30:00Z -o base.json ./cleansed/*\n"
-                "  summarize_atlas_logs.py --slow-ms 100 --top-shapes 500 --start 2026-01-15T14:00:00Z --end 2026-01-15T14:30:00Z -o inc.json ./cleansed/*\n"
-                "  compare_atlas_summaries.py --baseline base.json --incident inc.json\n"
+                "  summarize_mongod_logs.py --slow-ms 100 --top-shapes 500 --start 2026-01-15T13:00:00Z --end 2026-01-15T13:30:00Z -o base.json ./cleansed/*\n"
+                "  summarize_mongod_logs.py --slow-ms 100 --top-shapes 500 --start 2026-01-15T14:00:00Z --end 2026-01-15T14:30:00Z -o inc.json ./cleansed/*\n"
+                "  compare_mongod_summaries.py --baseline base.json --incident inc.json\n"
                 "Use the same --slow-ms and a large --top-shapes for both windows."),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

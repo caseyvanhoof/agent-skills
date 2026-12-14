@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Offline best-effort privacy scrubber for MongoDB/Atlas log files.
+"""Offline best-effort privacy scrubber for mongod log files.
 
-This utility never connects to Atlas or a database. Its stamp binds the output
+This utility never connects to a deployment, Atlas or a database. Its stamp binds the output
 bytes to a sidecar manifest; it is not a cryptographic identity signature and
 cannot guarantee detection of every organization-specific sensitive value.
 """
@@ -42,7 +42,7 @@ STAMP_SCHEMA = 2
 WATERMARK_KEY = "atlasLogCleansingWatermark"
 REFUSAL_MESSAGE = (
     "NOT SANITIZED. Please run the sanitized script before any log analysis: "
-    "python3 scripts/sanitize_atlas_logs.py <INPUT> --output <INPUT>.cleansed.jsonl "
+    "python3 scripts/sanitize_mongod_logs.py <INPUT> --output <INPUT>.cleansed.jsonl "
     "(or several related files with --output-dir <DIR>), then provide the cleansed output."
 )
 SUPPORTED_SUFFIXES = (".jsonl", ".log", ".txt", ".gz")
@@ -390,7 +390,7 @@ def default_stamp_path(output: Path) -> Path:
 def _check_watermark_fields(mark: dict[str, Any]) -> str | None:
     if mark.get("stamp") != STAMP_ID or mark.get("schema_version") != STAMP_SCHEMA:
         return "watermark identifier/schema is not recognized (older or foreign sanitizer output)"
-    if mark.get("sanitizer") != "sanitize_atlas_logs.py" or mark.get("sanitizer_version") not in ACCEPTED_VERSIONS:
+    if mark.get("sanitizer") not in ("sanitize_mongod_logs.py", "sanitize_atlas_logs.py") or mark.get("sanitizer_version") not in ACCEPTED_VERSIONS:
         return "watermark was not produced by the recognized sanitizer version"
     batch_id = mark.get("batch_id")
     batch_index = mark.get("batch_index")
@@ -508,8 +508,8 @@ def sanitize_file(
     batch_id = batch_id or uuid.uuid4().hex
     if not re.fullmatch(r"[0-9a-f]{32}", batch_id) or batch_count < 1 or not 1 <= batch_index <= batch_count:
         raise ValueError("invalid sanitizer batch metadata")
-    temp_body = _temporary_path(output.parent, ".atlas-body-")
-    temp_output = _temporary_path(output.parent, ".atlas-cleansed-")
+    temp_body = _temporary_path(output.parent, ".mongod-body-")
+    temp_output = _temporary_path(output.parent, ".mongod-cleansed-")
     temp_stamp: Path | None = None
     lines = json_lines = plain_lines = residuals = 0
     hasher = CanonicalBodyHasher()
@@ -534,7 +534,7 @@ def sanitize_file(
         watermark = {
             "stamp": STAMP_ID,
             "schema_version": STAMP_SCHEMA,
-            "sanitizer": "sanitize_atlas_logs.py",
+            "sanitizer": "sanitize_mongod_logs.py",
             "sanitizer_version": VERSION,
             "batch_id": batch_id,
             "batch_index": batch_index,
@@ -543,7 +543,7 @@ def sanitize_file(
             "body_sha256": hasher.hexdigest(),
             "body_lines": lines,
             "known_pattern_scan": "passed",
-            "notice": "SANITIZED by sanitize_atlas_logs.py (best-effort). Editing any line below invalidates this watermark.",
+            "notice": "SANITIZED by sanitize_mongod_logs.py (best-effort). Editing any line below invalidates this watermark.",
         }
         writer = gzip.open if output.suffix.lower() == ".gz" else open
         with writer(temp_output, "wt", encoding="utf-8", newline="") as sink, temp_body.open("r", encoding="utf-8", newline="") as body:
@@ -559,7 +559,7 @@ def sanitize_file(
             "plain_text_lines_sanitized": plain_lines,
             "scope_note": "Best-effort known-pattern scrub; the watermark and sidecar bind content to this manifest but are not a signature or proof that all sensitive data was detected.",
         })
-        temp_stamp = _temporary_path(stamp_file.parent, ".atlas-stamp-")
+        temp_stamp = _temporary_path(stamp_file.parent, ".mongod-stamp-")
         with temp_stamp.open("w", encoding="utf-8", newline="\n") as stream:
             json.dump(manifest, stream, ensure_ascii=False, sort_keys=True, indent=2)
             stream.write("\n")
@@ -624,11 +624,11 @@ def sanitize_batch(sources: list[Path], output_dir: Path,
 
 def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Offline, best-effort PII/sensitive-value scrubber for MongoDB/Atlas logs.",
-        epilog=("Single file: sanitize_atlas_logs.py ./logs.jsonl.gz --output ./logs.cleansed.jsonl\n"
-                "Related files: sanitize_atlas_logs.py ./mongos.log ./shard.log --output-dir ./cleansed/\n"
+        description="Offline, best-effort PII/sensitive-value scrubber for mongod logs.",
+        epilog=("Single file: sanitize_mongod_logs.py ./logs.jsonl.gz --output ./logs.cleansed.jsonl\n"
+                "Related files: sanitize_mongod_logs.py ./mongos.log ./shard.log --output-dir ./cleansed/\n"
                 "Each cleansed file starts with a one-line JSON watermark header; a .stamp.json sidecar is also written.\n"
-                "Check any file: sanitize_atlas_logs.py --verify ./logs.cleansed.jsonl\n"
+                "Check any file: sanitize_mongod_logs.py --verify ./logs.cleansed.jsonl\n"
                 "Batch mode shares aliases across files.\n"
                 "The stamp is not proof of complete PII detection."),
         formatter_class=argparse.RawDescriptionHelpFormatter,

@@ -1,4 +1,4 @@
-"""Tests for compare_atlas_summaries.py (synthetic fixtures only)."""
+"""Tests for compare_mongod_summaries.py (synthetic fixtures only)."""
 import json
 import subprocess
 import sys
@@ -7,9 +7,9 @@ import unittest
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1]
-SUMMARIZER = SCRIPTS / "summarize_atlas_logs.py"
-SANITIZER = SCRIPTS / "sanitize_atlas_logs.py"
-COMPARE = SCRIPTS / "compare_atlas_summaries.py"
+SUMMARIZER = SCRIPTS / "summarize_mongod_logs.py"
+SANITIZER = SCRIPTS / "sanitize_mongod_logs.py"
+COMPARE = SCRIPTS / "compare_mongod_summaries.py"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 BASE = FIXTURES / "synthetic_perf_baseline.jsonl"
 INCIDENT = FIXTURES / "synthetic_perf_incident.jsonl"

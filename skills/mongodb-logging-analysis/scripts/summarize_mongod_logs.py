@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Offline, streaming summary for MongoDB Atlas JSON-lines/process log bundles.
+"""Offline, streaming summary for mongod JSON-lines/process log bundles.
 
-Reads .jsonl, .log, and gzip-compressed equivalents; never connects to Atlas or a
+Reads .jsonl, .log, and gzip-compressed equivalents; never connects to a deployment, Atlas or a
 MongoDB server. Output excludes raw query bodies, user names, client addresses,
 and namespaces unless the operator explicitly opts in to namespace labels.
 """
@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable, TextIO
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from sanitize_atlas_logs import LEGACY_ACCEPTED_VERSIONS, REFUSAL_MESSAGE, parse_watermark_line, verify_cleansed
+from sanitize_mongod_logs import LEGACY_ACCEPTED_VERSIONS, REFUSAL_MESSAGE, parse_watermark_line, verify_cleansed
 
 DURATION_FIELDS = (
     "durationMillis",
@@ -792,7 +792,7 @@ class PerformanceTracker:
                 "fields": waits,
                 "duration_minus_working_ms": self.duration_minus_working.as_dict(),
                 "note": ("Wait fields are version-dependent and can overlap; sums are not additive into duration. "
-                         "Tickets/queues seen in logs are per-operation; confirm ticket exhaustion with Atlas metrics."),
+                         "Tickets/queues seen in logs are per-operation; confirm ticket exhaustion with server metrics (Atlas metrics or your monitoring)."),
             },
             "contention_breadth": {
                 "heuristic_min_distinct_shapes": self.breadth_min,
@@ -1132,12 +1132,12 @@ def parse_window_time(parser: argparse.ArgumentParser, flag: str, raw: str | Non
 def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
-            "Stream verified-cleansed MongoDB Atlas JSON-lines process logs (.jsonl/.log, optionally .gz) "
+            "Stream verified-cleansed mongod JSON-lines process logs (.jsonl/.log, optionally .gz) "
             "into a compact, redacted JSON summary. A valid sanitizer stamp is mandatory. Offline only: "
             "no Atlas login, network, or database connection."
         ),
         epilog=(
-            "Example: python3 summarize_atlas_logs.py --slow-ms 100 ./mongodb.log.gz\n"
+            "Example: python3 summarize_mongod_logs.py --slow-ms 100 ./mongodb.log.gz\n"
             "The threshold is a heuristic, not a universal definition of slow. Output refuses existing files."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,

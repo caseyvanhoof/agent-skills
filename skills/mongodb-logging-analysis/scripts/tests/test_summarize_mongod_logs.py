@@ -6,8 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / "summarize_atlas_logs.py"
-SANITIZER = Path(__file__).resolve().parents[1] / "sanitize_atlas_logs.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "summarize_mongod_logs.py"
+SANITIZER = Path(__file__).resolve().parents[1] / "sanitize_mongod_logs.py"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 
@@ -19,7 +19,7 @@ def cleanse(source, output):
     return subprocess.run([sys.executable, str(SANITIZER), str(source), "--output", str(output)], text=True, capture_output=True, check=False)
 
 
-class SummarizeAtlasLogsTests(unittest.TestCase):
+class SummarizeMongodLogsTests(unittest.TestCase):
     def parse_fixture(self, fixture="synthetic_mongod.jsonl", *options):
         with tempfile.TemporaryDirectory() as td:
             output = Path(td) / "cleansed.jsonl"

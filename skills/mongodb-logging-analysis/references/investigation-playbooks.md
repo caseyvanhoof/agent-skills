@@ -1,11 +1,11 @@
 # Investigation playbooks (synthetic examples)
 
-All values and events below are synthetic. They are training examples, not customer evidence or guaranteed Atlas schemas.
+All values and events below are synthetic. They are training examples, not customer evidence or guaranteed mongod schemas.
 
-## 1. “Our API latency rose around 14:00 UTC. Analyze this Atlas log bundle and identify slow-operation patterns.”
+## 1. “Our API latency rose around 14:00 UTC. Analyze this mongod log bundle and identify slow-operation patterns.”
 
 1. Confirm the bundle's project/cluster, file set, host/process coverage, event window and timestamp offsets. If “14:00” has no timezone, ask; do not assume UTC. For this request it is explicitly UTC.
-2. Filter/align a bounded interval around the symptom (for example 13:55–14:10 UTC) across application latency, process logs, and Atlas metrics. Keep `mongos` and `mongod` timelines distinct for sharded systems. The offline parser normalizes explicit-offset log times to UTC and can report minute-level buckets.
+2. Filter/align a bounded interval around the symptom (for example 13:55–14:10 UTC) across application latency, process logs, and deployment metrics. Keep `mongos` and `mongod` timelines distinct for sharded systems. The offline parser normalizes explicit-offset log times to UTC and can report minute-level buckets.
 3. Synthetic event at `2026-01-15T14:03:12.400Z`, host `synthetic-mongod-1`, process `mongod`, component `COMMAND`: message `Slow query`; `durationMillis=187`, `docsExamined=1200`, `keysExamined=1200`, `nreturned=8`, plan summary `IXSCAN`. It is a slow-operation candidate under a stated 100 ms heuristic. The examined/returned ratio is 150:1 and worth investigating; it does not establish a bad/missing index or prove this caused API latency.
 4. Compare count and latency distribution before/during/after, other hosts, plan/shape identifiers, `workingMillis` versus `durationMillis`, queue/lock/storage/shard wait metrics, connections/CPU/cache/IO, and application errors/latency. Confirm with representative query shape, schema, workload, and an authorized read-only explain `executionStats` result. Explain is evidence about that query/plan, not a replacement for workload correlation.
 5. Report the aligned facts, coverage gaps and alternative explanations. Propose an index/workload review only as a hypothesis until explain and workload evidence support it. Do not enable profiling or change production settings.
@@ -20,7 +20,7 @@ Synthetic example: access history has two failed attempts at `2026-01-15T14:01:0
 
 Use the Atlas project/organization **Activity Feed** for control-plane events. Align its timestamps with process logs and application symptoms; the feed is not a database command log.
 
-Synthetic example: a project feed shows `synthetic cluster tier update` at `2026-01-15T14:02:10Z`; a `mongod` log on `synthetic-host-1` records an election/step-up at `14:02:13Z`; the application reports connection errors beginning `14:02:15Z`. This sequence supports temporal correlation, not proof that the tier update caused the election or outage. Verify exact activity details/actor from the authorized feed, cluster events and host coverage, election/connection logs on relevant members/routers, Atlas metrics/alerts, and application timestamps. Consider independent causes and clock skew. Do not infer a database operation from an Atlas-side action.
+Synthetic example: a project feed shows `synthetic cluster tier update` at `2026-01-15T14:02:10Z`; a `mongod` log on `synthetic-host-1` records an election/step-up at `14:02:13Z`; the application reports connection errors beginning `14:02:15Z`. This sequence supports temporal correlation, not proof that the tier update caused the election or outage. Verify exact activity details/actor from the authorized feed, cluster events and host coverage, election/connection logs on relevant members/routers, deployment metrics/alerts, and application timestamps. Consider independent causes and clock skew. Do not infer a database operation from an Atlas-side action.
 
 ## Evidence-first report template
 

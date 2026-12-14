@@ -209,13 +209,13 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(code, 4)
         self.assertFalse((self.root / "scan" / "brief.md").exists())
 
-    def test_unsanitized_atlas_download_is_sanitized_automatically(self):
+    def test_unsanitized_download_is_sanitized_automatically(self):
         # Atlas download naming: <host>_<start>_<end>_mongodb.gz, raw (no watermark).
         raw = self.root / "atlas-synth-shard-02-00.example.invalid_2026-05-14T12_02_00_2026-05-14T16_02_00_mongodb.gz"
         with gzip.open(raw, "wt", encoding="utf-8") as stream:
             stream.write((FIXTURES / "synthetic_pipeline_ops.jsonl").read_text())
             stream.write((FIXTURES / "synthetic_perf_incident.jsonl").read_text())
-        verify = subprocess.run([sys.executable, str(SCRIPTS / "sanitize_atlas_logs.py"), "--verify", str(raw)], text=True, capture_output=True)
+        verify = subprocess.run([sys.executable, str(SCRIPTS / "sanitize_mongod_logs.py"), "--verify", str(raw)], text=True, capture_output=True)
         self.assertEqual(verify.returncode, 2)  # it really is unsanitized
         before = digest(raw)
         out = self.root / "auto"
@@ -228,7 +228,7 @@ class PipelineTests(unittest.TestCase):
         self.assert_no_raw(brief + result.stdout + result.stderr)
         self.assertNotIn("atlas-synth-shard", brief + result.stdout)
         cleansed = out / "cleansed" / "input-001.cleansed.gz"
-        ok = subprocess.run([sys.executable, str(SCRIPTS / "sanitize_atlas_logs.py"), "--verify", str(cleansed)], text=True, capture_output=True)
+        ok = subprocess.run([sys.executable, str(SCRIPTS / "sanitize_mongod_logs.py"), "--verify", str(cleansed)], text=True, capture_output=True)
         self.assertEqual(ok.returncode, 0, ok.stderr)
         progress = json.loads((out / "progress.json").read_text())
         self.assertEqual(progress["status"], "done")
@@ -238,7 +238,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_already_watermarked_input_is_resanitized_and_accepted(self):
         cleansed = self.root / "pre.cleansed.jsonl"
-        made = subprocess.run([sys.executable, str(SCRIPTS / "sanitize_atlas_logs.py"), str(FIXTURES / "synthetic_mongod.jsonl"),
+        made = subprocess.run([sys.executable, str(SCRIPTS / "sanitize_mongod_logs.py"), str(FIXTURES / "synthetic_mongod.jsonl"),
                                "--output", str(cleansed)], text=True, capture_output=True)
         self.assertEqual(made.returncode, 0, made.stderr)
         result = run_cli(str(cleansed), "--out", str(self.root / "pre"))

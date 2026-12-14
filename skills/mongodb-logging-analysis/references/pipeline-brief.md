@@ -9,7 +9,7 @@
 | `brief.md` | Compact report, size-bounded (default ≤56,000 chars, about 14k tokens; `--max-brief-chars`) | Yes, first and usually only |
 | `summaries/incident.summary.json`, `baseline.summary.json` | Full summarizer output (up to 500 shapes, minute buckets) | Only for a specific missing detail |
 | `summaries/per-file/input-NNN.<role>.summary.json` | Per-file summaries (multi-file roles) | Only if needed |
-| `comparison.json` | `compare_atlas_summaries.py` output | Only if needed |
+| `comparison.json` | `compare_mongod_summaries.py` output | Only if needed |
 | `pipeline-manifest.json` | Stages, file labels with argument position, brief size | Yes |
 | `progress.json` | Live stage, lines sanitized, timestamps (for background runs) | Yes |
 | `cleansed/` | Watermarked sanitized logs | **No.** They exist so the user can re-run tools or share them |

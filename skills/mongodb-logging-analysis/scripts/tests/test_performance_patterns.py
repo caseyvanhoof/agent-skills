@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1]
-SUMMARIZER = SCRIPTS / "summarize_atlas_logs.py"
-SANITIZER = SCRIPTS / "sanitize_atlas_logs.py"
+SUMMARIZER = SCRIPTS / "summarize_mongod_logs.py"
+SANITIZER = SCRIPTS / "sanitize_mongod_logs.py"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 INCIDENT = FIXTURES / "synthetic_perf_incident.jsonl"
 

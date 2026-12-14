@@ -1,6 +1,6 @@
 # Performance patterns: shapes, baselines, plan changes, contention, and write waits
 
-Load this when the question is "why is it slow?" and you have watermark-verified process logs. It explains the performance sections of `summarize_atlas_logs.py` output and the `compare_atlas_summaries.py` diff. All of it is heuristic. Field names and emission rules vary by server version, so check the deployed version against the [MongoDB Log Messages reference](https://www.mongodb.com/docs/manual/reference/log-messages/). A missing field means "not logged," never zero.
+Load this when the question is "why is it slow?" and you have watermark-verified process logs. It explains the performance sections of `summarize_mongod_logs.py` output and the `compare_mongod_summaries.py` diff. All of it is heuristic. Field names and emission rules vary by server version, so check the deployed version against the [MongoDB Log Messages reference](https://www.mongodb.com/docs/manual/reference/log-messages/). A missing field means "not logged," never zero.
 
 ## Triage order
 
@@ -12,7 +12,7 @@ Answer these in order. Each answer narrows the next.
 4. **Where did the time go?** Read `wait_breakdown` and the per-minute `wait_ms_sums`.
 5. **Are writes waiting on replication?** Read `write_latency_breakdown`.
 
-Then corroborate with Atlas metrics, application telemetry and representative read-only `explain`. Use [failure-class-playbooks.md](failure-class-playbooks.md) for the full diagnosis path.
+Then corroborate with deployment metrics, application telemetry and representative read-only `explain`. Use [failure-class-playbooks.md](failure-class-playbooks.md) for the full diagnosis path.
 
 ## 1. Worst query shapes and collection scans
 
@@ -45,12 +45,12 @@ A slow line means little until you know whether it was slow before. Always try t
 
 ```sh
 # Same sanitizer batch keeps aliases comparable across windows
-python3 scripts/sanitize_atlas_logs.py ./mongod-a.log.gz ./mongod-b.log.gz --output-dir ./cleansed/
-python3 scripts/summarize_atlas_logs.py --slow-ms 100 --top-shapes 500 \
+python3 scripts/sanitize_mongod_logs.py ./mongod-a.log.gz ./mongod-b.log.gz --output-dir ./cleansed/
+python3 scripts/summarize_mongod_logs.py --slow-ms 100 --top-shapes 500 \
   --start <BASELINE_START_ISO_WITH_OFFSET> --end <BASELINE_END_ISO_WITH_OFFSET> -o baseline.json ./cleansed/input-001.cleansed.gz ./cleansed/input-002.cleansed.gz
-python3 scripts/summarize_atlas_logs.py --slow-ms 100 --top-shapes 500 \
+python3 scripts/summarize_mongod_logs.py --slow-ms 100 --top-shapes 500 \
   --start <INCIDENT_START_ISO_WITH_OFFSET> --end <INCIDENT_END_ISO_WITH_OFFSET> -o incident.json ./cleansed/input-001.cleansed.gz ./cleansed/input-002.cleansed.gz
-python3 scripts/compare_atlas_summaries.py --baseline baseline.json --incident incident.json
+python3 scripts/compare_mongod_summaries.py --baseline baseline.json --incident incident.json
 ```
 
 Pass every cleansed file from the batch (the summarizer requires the complete batch), but not the `.stamp.json` sidecars. Batch outputs keep the input's last suffix, so `.log.gz` inputs become `input-NNN.cleansed.gz`. `--start` is inclusive and `--end` is exclusive. Both require an explicit `Z` or offset; naive times are refused. Records without an offset-aware timestamp are excluded and counted.
@@ -101,16 +101,16 @@ When **everything** slows at once, the cause is usually shared resources, not a 
 **How to read it.**
 - **Many shapes slow at once and high lock or queue waits** point to shared pressure: a long-running or blocking operation, an index build, a large batch write, ticket exhaustion, or a cache or I/O ceiling. Look for the operation that started just before the flagged minute (highest `total_ms` or `max_ms`, or a `DDL`/`INDEX` event).
 - **One shape slow with low waits** points to that shape's plan or data. Go back to sections 1 and 3.
-- High `storage_read_ms` or `storage_cache_wait_ms` points to a working set larger than cache, or to eviction pressure. Confirm with Atlas cache, eviction, disk IOPS and latency metrics.
+- High `storage_read_ms` or `storage_cache_wait_ms` points to a working set larger than cache, or to eviction pressure. Confirm with cache, eviction, disk IOPS and latency metrics.
 - High `remote_shard_wait_ms` on `mongos` means the delay is on shards or the network. Inspect the shard logs.
 - Wait fields can overlap and are **not additive** into duration.
-- **Ticket exhaustion is mostly visible in Atlas metrics** (queued operations, tickets available), not logs. Logs only show per-operation queue time for logged operations. Always confirm.
+- **Ticket exhaustion is mostly visible in deployment metrics** (queued operations, tickets available), not logs. Logs only show per-operation queue time for logged operations. Always confirm.
 
-**Next read-only checks.** Pull Atlas metrics for queues/tickets, cache usage and eviction, disk IOPS/latency and CPU for the flagged minutes. Look for long-running operations (`$currentOp` read-only, with approval), index builds and bulk jobs. Raising concurrency, scaling the tier and killing operations change production. Propose them only.
+**Next read-only checks.** Pull deployment metrics for queues/tickets, cache usage and eviction, disk IOPS/latency and CPU for the flagged minutes. Look for long-running operations (`$currentOp` read-only, with approval), index builds and bulk jobs. Raising concurrency, scaling the tier and killing operations change production. Propose them only.
 
 ## 5. Flow control and write-concern waits
 
-"Writes are slow but queries look fine" is a common Atlas complaint. Primaries throttle writes when majority-committed replication falls behind (flow control), and `w: "majority"` writes wait for secondaries to acknowledge.
+"Writes are slow but queries look fine" is a common complaint. Primaries throttle writes when majority-committed replication falls behind (flow control), and `w: "majority"` writes wait for secondaries to acknowledge.
 
 **What the summarizer reports.** `write_latency_breakdown` covers operations whose command or type is a write: `insert`, `update`, `delete`, `findAndModify`, `bulkWrite`. It includes:
 
@@ -127,7 +127,7 @@ When **everything** slows at once, the cause is usually shared resources, not a 
 - A high execution estimate with low waits means a slow write on the primary: index maintenance, document size, lock contention or a poor update filter. Use sections 1 and 4.
 - Logged write-concern values show what the client requested. Don't recommend lowering write concern; it trades durability for latency and is the customer's decision.
 
-**Next read-only checks.** Go to the replication section of [failure-class-playbooks.md](failure-class-playbooks.md#2-replication-lag-election-failover-rollback-or-initial-sync). Get **secondary** process logs for the same window, Atlas replication lag and oplog window metrics, secondary CPU and disk metrics, and any index build or resync events. Compare event signal rates for `replication_or_election`.
+**Next read-only checks.** Go to the replication section of [failure-class-playbooks.md](failure-class-playbooks.md#2-replication-lag-election-failover-rollback-or-initial-sync). Get **secondary** process logs for the same window, replication lag and oplog window metrics, secondary CPU and disk metrics, and any index build or resync events. Compare event signal rates for `replication_or_election`.
 
 ## Reporting
 

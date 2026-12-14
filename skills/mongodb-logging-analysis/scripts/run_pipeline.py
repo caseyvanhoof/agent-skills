@@ -28,16 +28,16 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from sanitize_atlas_logs import (  # noqa: E402
+from sanitize_mongod_logs import (  # noqa: E402
     LEGACY_ACCEPTED_VERSIONS, REFUSAL_MESSAGE, residual_findings, sanitize_batch, verify_cleansed,
 )
-from summarize_atlas_logs import (  # noqa: E402
+from summarize_mongod_logs import (  # noqa: E402
     DEFAULT_BREADTH_MIN, DURATION_FIELDS, MAX_SHAPES, SYNTHETIC_APP_RE, Analyzer, extract_waits,
     first_value, get_attributes, iter_records, looks_like_operation, message_value, numeric,
     operation_label, plan_type, record_timestamp, replan_category, safe_message, shape_identity,
     unwrap_record,
 )
-from compare_atlas_summaries import compare  # noqa: E402
+from compare_mongod_summaries import compare  # noqa: E402
 
 PIPELINE_VERSION = "1.0.0"
 BRIEF_SCHEMA = 1
@@ -49,7 +49,7 @@ MAX_CODES = 500
 MAX_MINUTES = 5000
 MAX_LIFECYCLE = 40
 MAX_SHAPE_EXAMPLES = 2000
-ACCEPTED_SUFFIXES = (".jsonl", ".log", ".txt", ".gz")  # Atlas downloads end in _mongodb.gz
+ACCEPTED_SUFFIXES = (".jsonl", ".log", ".txt", ".gz")  # Atlas downloads end in _mongodb.gz; on-premises logs are usually mongod.log
 SEVERITIES = {"I", "W", "E", "F", "D", "T", "INFO", "WARNING", "ERROR", "FATAL", "DEBUG", "TRACE"}
 WEF = {"W", "E", "F", "WARNING", "ERROR", "FATAL"}
 COMPONENT_RE = re.compile(r"[A-Z][A-Z0-9_]{1,24}")
@@ -784,7 +784,7 @@ def make_parser() -> argparse.ArgumentParser:
         description=("Local, offline pipeline: sanitize -> verify watermark -> summarize -> compare (optional) -> brief.md. "
                      "The AI reads only brief.md. Inputs are never modified; the output directory must not exist."),
         epilog=("Examples:\n"
-                "  run_pipeline.py ./mongodb.log.gz --out ./atlas-brief\n"
+                "  run_pipeline.py ./mongodb.log.gz --out ./mongod-brief\n"
                 "  run_pipeline.py ./mongodb.log.gz --start 2026-01-15T14:00:00Z --end 2026-01-15T15:00:00Z --out ./brief-1400\n"
                 "  run_pipeline.py ./incident.log.gz --baseline ./normal-day.log.gz --out ./brief-cmp\n"
                 "  run_pipeline.py ./mongodb.log.gz --baseline-start 2026-01-15T13:00:00Z --baseline-end 2026-01-15T13:30:00Z \\\n"

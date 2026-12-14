@@ -1,4 +1,6 @@
-# Atlas log sources and evidence boundaries
+# Log sources and evidence boundaries (on-premises and Atlas)
+
+These sources apply to both on-premises (Enterprise Advanced) and Atlas deployments unless a row says Atlas. Process logs (`mongod`, `mongos`) and the audit log exist in both; access history, the Activity Feed and Query Profiler are Atlas features. On-premises, use the member's own `mongod.log`, the configured audit log, and your monitoring or Ops Manager for metrics.
 
 ## Choose by the evidence question
 
@@ -17,6 +19,6 @@ Canonical overview: [Atlas logging guidance](https://www.mongodb.com/docs/atlas/
 
 - “Why did this operation take longer?” → process log for the relevant host/process; Query Profiler as an indexed/possibly sampled view; `system.profile` only if it was already configured and its records were supplied/authorized.
 - “Were there failed database logins?” → database access history for connection/authentication attempts; audit logs may add configured database authentication events. State which source was actually examined and what coverage it provides.
-- “Did an Atlas-side change coincide with the outage?” → Activity Feed for control-plane changes, then align its event time with process logs and application/Atlas metrics. The control-plane event is correlation evidence, not a database command.
+- “Did an Atlas-side change coincide with the outage?” → Activity Feed for control-plane changes, then align its event time with process logs and application/deployment metrics. The control-plane event is correlation evidence, not a database command.
 
 When query UI, process logs, audit, and access history disagree, check their time windows, host/process scope, sampling, configured audit filters, retention, and timezone before inferring a contradiction.
