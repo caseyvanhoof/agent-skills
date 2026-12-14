@@ -1,0 +1,8 @@
+{"t":{"$date":"2026-01-15T14:00:01.000Z"},"s":"W","c":"ACCESS","id":202,"ctx":"synthetic-auth","msg":"Authentication failed for user=synthetic_user from 203.0.113.22","attr":{"atype":"authenticate","result":18,"remote":"203.0.113.22:44321"}}
+{"t":{"$date":"2026-01-15T14:00:02.000Z"},"s":"I","c":"NETWORK","id":22943,"ctx":"listener","msg":"connection accepted","attr":{"remote":"198.51.100.44:50123","connectionCount":11}}
+{"t":{"$date":"2026-01-15T14:00:03.000Z"},"s":"W","c":"NETWORK","id":23289,"ctx":"synthetic-tls","msg":"TLS handshake failed"}
+{"t":{"$date":"2026-01-15T14:00:04.000Z"},"s":"E","c":"COMMAND","id":710001,"ctx":"synthetic-query","msg":"Query exceeded the memory limit","attr":{"codeName":"ExceededMemoryLimit"}}
+{"t":{"$date":"2026-01-15T14:00:05.000Z"},"s":"I","c":"COMMAND","id":51803,"ctx":"synthetic-query","msg":"Slow query","attr":{"type":"command","ns":"synthetic_sensitive.collection","durationMillis":780,"docsExamined":1200,"nreturned":8,"sortSpills":2,"sortSpilledBytes":4096}}
+{"t":{"$date":"2026-01-15T14:00:06.000Z"},"s":"W","c":"REPL","id":21356,"ctx":"synthetic-repl","msg":"replica set election started"}
+{"t":{"$date":"2026-01-15T14:00:07.000Z"},"s":"E","c":"STORAGE","id":22430,"ctx":"synthetic-storage","msg":"WiredTiger checkpoint failed due to low disk space"}
+{"t":{"$date":"2026-01-15T14:00:08.000Z"},"s":"I","c":"CONTROL","id":23300,"ctx":"synthetic-control","msg":"Shutting down"}
